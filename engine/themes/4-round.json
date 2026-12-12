@@ -1,0 +1,20 @@
+{
+  "id": "4-round",
+  "name": "부드러운 둥근",
+  "vars": {
+    "--bg": "#EEF2F9",
+    "--ink": "#232B3D",
+    "--ink-soft": "#566079",
+    "--accent": "#33508F",
+    "--accent-ink": "#FFFFFF",
+    "--line": "#CAD3E4",
+    "--card": "#FFFFFF",
+    "--radius": "28px",
+    "--shadow": "0 4px 16px rgba(51,80,143,.10)",
+    "--gap": "28px",
+    "--font-title": "'학교안심 둥근미소'",
+    "--weight-title": "600",
+    "--font-body": "'학교안심 둥근미소'",
+    "--pad": "88px"
+  }
+}

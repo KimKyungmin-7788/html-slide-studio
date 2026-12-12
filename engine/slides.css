@@ -1,0 +1,74 @@
+/* 슬라이드 한 장(1280x720). 블록은 테마 변수만 쓴다. 아래 기본값은 카드 변수가 없는 이전 테마용 */
+:root{--card:#fff;--radius:12px;--shadow:none;--gap:28px}
+.stage{position:absolute;inset:0;overflow:hidden}
+.slide{position:absolute;left:50%;top:50%;width:1280px;height:720px;box-sizing:border-box;padding:var(--pad);transform-origin:0 0;
+  background:var(--bg);color:var(--ink);font-family:var(--font-body),sans-serif;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+.slide h1,.slide h2,.slide h3,.slide p,.slide ol,.slide figure{margin:0;padding:0}
+.slide h1,.slide h2,.slide h3,.b-statement-text,.b-numbers-value{font-family:var(--font-title),sans-serif;font-weight:var(--weight-title);letter-spacing:-.02em;text-wrap:balance}
+.slide [data-from],.slide [data-at]{opacity:0;visibility:hidden;pointer-events:none}
+.slide [data-from].vis,.slide [data-at].vis{opacity:1;visibility:visible;pointer-events:auto}
+.slide [data-on]{opacity:.22}
+.slide [data-on].vis{opacity:1}
+/* 모션은 나타날 때만. 없음: 움직임 없음 / 약하게: 짧게 나타나기 / 보통: 올라오며 나타나기, 칸 켜기, 지금 항목 강조 */
+.slide[data-motion="weak"] .vis{transition:opacity .25s ease}
+.slide[data-motion="normal"] [data-from]:not(.vis),.slide[data-motion="normal"] [data-at]:not(.vis){transform:translateY(24px)}
+.slide[data-motion="normal"] .vis{transition:opacity .4s ease,transform .4s ease-out,color .4s ease}
+.slide[data-motion="normal"] .b-list li.vis:not(.now),.slide[data-motion="normal"] .b-survey-row.vis:not(.now)>p{color:var(--ink-soft)}
+
+.b-cover{height:100%;display:flex;flex-direction:column;justify-content:center}
+.b-cover h1{font-size:76px;line-height:1.25}
+.b-cover-sub{font-size:32px;line-height:1.5;color:var(--ink-soft);padding-top:24px!important}
+.b-cover-by{display:flex;gap:28px;font-size:26px;color:var(--ink);margin-top:72px;padding-top:24px;border-top:2px solid var(--line)}
+
+.b-section{position:absolute;inset:0;padding:var(--pad);display:flex;flex-direction:column;justify-content:center;background:var(--accent);color:var(--accent-ink)}
+.b-section-no{font-size:34px;font-weight:700;padding-bottom:20px!important}
+.b-section h1{font-size:72px;line-height:1.25}
+.b-section-lead{font-size:30px;line-height:1.5;padding-top:24px!important}
+
+.b-statement{height:100%;display:flex;flex-direction:column;justify-content:center}
+.b-statement-head{position:absolute;top:var(--pad);font-size:28px;color:var(--ink-soft)}
+.b-statement-text{font-size:64px;line-height:1.4}
+.b-statement-note{font-size:32px;line-height:1.5;color:var(--accent);padding-top:36px!important}
+
+.b-list h2,.b-photo h2,.b-flow h2,.b-numbers h2,.b-survey h2{font-size:48px;line-height:1.3;padding-bottom:44px}
+.b-list ol{list-style:none;display:flex;flex-direction:column;gap:26px}
+.b-list li{display:flex;gap:24px;align-items:baseline;font-size:34px;line-height:1.45}
+.b-list-no{flex:none;min-width:34px;font-weight:700;color:var(--accent)}
+
+.b-photo,.b-flow,.b-numbers,.b-survey{height:100%;display:flex;flex-direction:column}
+.b-photo h2{padding-bottom:32px}
+.b-photo-body{flex:1;min-height:0;display:grid;grid-template-columns:1.5fr 1fr;gap:var(--gap) 48px}
+.b-photo-only .b-photo-body{grid-template-columns:1fr}
+.b-photo-two .b-photo-body{grid-template:minmax(0,1fr) auto/1fr 1fr;gap:var(--gap)}
+.b-photo-second{min-height:0;min-width:0}
+.b-photo figure{height:100%;min-height:0;min-width:0;display:flex;flex-direction:column;gap:12px}
+.b-photo img{flex:1;min-height:0;width:100%;object-fit:contain;object-position:left center}
+.b-photo-only:not(.b-photo-two) img{object-position:center}
+.b-photo-empty{flex:1;display:grid;place-items:center;font-size:26px;color:var(--ink-soft);background:var(--card);border:2px dashed var(--line);border-radius:var(--radius)}
+.b-photo figcaption{font-size:24px;line-height:1.4;color:var(--ink-soft)}
+.b-photo-text{align-self:center;font-size:32px;line-height:1.6}
+.b-photo-two .b-photo-text{grid-column:1/-1;font-size:28px;line-height:1.5}
+
+.b-flow-row{flex:1;display:flex;align-items:center;gap:20px}
+.b-flow-cell{flex:1 1 0;min-width:0;align-self:stretch;max-height:340px;margin:auto 0;box-sizing:border-box;padding:36px 32px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+.b-flow-no{font-size:28px;font-weight:700;color:var(--accent)}
+.b-flow-cell h3{font-size:38px;line-height:1.3;padding:14px 0 16px}
+.b-flow-cell p{font-size:26px;line-height:1.5;color:var(--ink-soft)}
+.b-flow-arrow{flex:none;width:36px;fill:none;stroke:var(--accent);stroke-width:2.5}
+
+.b-numbers-row{flex:1;display:flex;align-items:center;gap:var(--gap)}
+.b-numbers-card{flex:1 1 0;min-width:0;box-sizing:border-box;min-height:260px;padding:48px 32px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+.b-numbers-value{font-size:84px;line-height:1.15;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.b-numbers-value small{font-size:34px;padding-left:6px}
+.b-numbers-label{font-size:27px;line-height:1.5;padding-top:16px!important}
+.b-numbers-card:nth-child(4),.b-numbers-card:has(~ .b-numbers-card:nth-child(4)){padding:48px 22px}
+.b-numbers-card:nth-child(4) .b-numbers-value,.b-numbers-card:has(~ .b-numbers-card:nth-child(4)) .b-numbers-value{font-size:62px}
+
+.b-survey-rows{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px}
+.b-survey-row{display:grid;grid-template-columns:minmax(0,1fr) auto 150px;align-items:center;gap:32px;padding:18px 32px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);font-size:28px;line-height:1.4}
+.b-survey-dots{display:flex;gap:10px}
+.b-survey-dots i{width:28px;height:28px;border-radius:50%;background:linear-gradient(90deg,var(--accent) var(--fill),var(--line) var(--fill))}
+.b-survey-many{display:grid;grid-template-columns:repeat(10,22px);gap:6px 8px}
+.b-survey-many i{width:22px;height:22px}
+.b-survey-value{text-align:right;color:var(--ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.b-survey-value b{color:var(--accent);font-size:34px}

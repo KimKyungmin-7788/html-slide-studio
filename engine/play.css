@@ -1,0 +1,24 @@
+html,body{margin:0;height:100%;background:#000;font-family:'학교안심 바른돋움',sans-serif}
+[hidden]{display:none!important}
+.p-msg{color:#fff;font-size:20px;line-height:1.6;padding:48px}
+/* 대본 보기(S) */
+.p-script{position:fixed;left:0;right:0;bottom:0;max-height:40%;overflow:auto;box-sizing:border-box;padding:20px 32px 24px;background:rgba(18,24,25,.92);color:#fff;font-size:22px;line-height:1.6;white-space:pre-wrap}
+.p-script b{display:block;font-size:15px;color:#A9C9C6;padding-bottom:6px}
+/* 발표자 창(P) */
+.v{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:100%;background:#F3F4F3;color:#1E2A2B}
+.v-main{display:flex;flex-direction:column;min-height:0;background:#fff}
+.v-head{padding:20px 32px;border-bottom:1px solid #DDE1DF;font-size:18px}
+.v-head b{font-size:22px;padding-right:12px}
+.v-script{flex:1;overflow:auto;padding:24px 32px 40vh}
+.v-script div{font-size:28px;line-height:1.65;padding:14px 18px;margin-bottom:8px;color:#6C7776;white-space:pre-wrap;border-radius:8px}
+.v-script div.cur{color:#1E2A2B;background:#E8F1F0}
+.v-script small{display:block;font-size:15px;color:#4F5E5D}
+.v-side{padding:20px;overflow:auto;display:flex;flex-direction:column;gap:18px}
+.v-side h3{margin:0 0 6px;font-size:15px;font-weight:400;color:#4F5E5D}
+.v-view{position:relative;aspect-ratio:16/9;border:1px solid #C9D0CD;background:#E3E6E5}
+.v-left{font-size:52px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.v-time dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:10px 0 0;font-size:17px}
+.v-time dd{margin:0;font-variant-numeric:tabular-nums}
+.v-time .late{color:#B3261E;font-weight:700}
+.v-btns{display:flex;gap:8px;margin-top:12px}
+.v-btns button{flex:1;font:inherit;font-size:16px;padding:10px 0;border:1px solid #B9C2BF;border-radius:8px;background:#fff;color:inherit;cursor:pointer}

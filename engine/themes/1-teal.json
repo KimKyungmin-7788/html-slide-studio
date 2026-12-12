@@ -1,0 +1,20 @@
+{
+  "id": "1-teal",
+  "name": "차분한 청록",
+  "vars": {
+    "--bg": "#F7F8F6",
+    "--ink": "#1E2A2B",
+    "--ink-soft": "#5B696A",
+    "--accent": "#1F6F6B",
+    "--accent-ink": "#FFFFFF",
+    "--line": "#D5DCD9",
+    "--card": "#FFFFFF",
+    "--radius": "12px",
+    "--shadow": "0 2px 10px rgba(30,42,43,.08)",
+    "--gap": "28px",
+    "--font-title": "'학교안심 산뜻돋움'",
+    "--weight-title": "500",
+    "--font-body": "'학교안심 바른돋움'",
+    "--pad": "88px"
+  }
+}

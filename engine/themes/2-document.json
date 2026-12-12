@@ -1,0 +1,20 @@
+{
+  "id": "2-document",
+  "name": "단정한 바탕",
+  "vars": {
+    "--bg": "#FFFFFF",
+    "--ink": "#20242C",
+    "--ink-soft": "#5C6270",
+    "--accent": "#7A2E3A",
+    "--accent-ink": "#FFFFFF",
+    "--line": "#D9DBE0",
+    "--card": "#F5F5F7",
+    "--radius": "0px",
+    "--shadow": "none",
+    "--gap": "28px",
+    "--font-title": "'학교안심 바른바탕'",
+    "--weight-title": "700",
+    "--font-body": "'학교안심 바른돋움'",
+    "--pad": "88px"
+  }
+}

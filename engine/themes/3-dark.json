@@ -1,0 +1,20 @@
+{
+  "id": "3-dark",
+  "name": "또렷한 대비",
+  "vars": {
+    "--bg": "#14202B",
+    "--ink": "#F3F6F8",
+    "--ink-soft": "#AEBBC6",
+    "--accent": "#F2C14E",
+    "--accent-ink": "#14202B",
+    "--line": "#3A4A58",
+    "--card": "#1F2F3D",
+    "--radius": "8px",
+    "--shadow": "none",
+    "--gap": "28px",
+    "--font-title": "'학교안심 곧은제목'",
+    "--weight-title": "500",
+    "--font-body": "'학교안심 바른돋움'",
+    "--pad": "88px"
+  }
+}
