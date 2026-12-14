@@ -96,8 +96,37 @@
       add(script, '', 'b').textContent = `${si + 1}장 · ${step + 1}단계`;
       script.append(lineAt(s, step) || '이 단계에 적은 대본이 없습니다.');
     };
-    if (VIEW !== 'edit') addEventListener('click', next);
+    if (VIEW === 'edit') picking(); else addEventListener('click', next);
     return { s: () => { script.hidden = !script.hidden; } };
+  }
+
+  /* 편집 화면 안에서는 누른 요소를 AI 요청 대상으로 짚는다. 다시 누르거나 빈 곳을 누르면 풀린다. */
+  function picking() {
+    document.body.classList.add('p-edit');
+    let picked, at;
+    const tell = (pick) => parent.postMessage({ hss: 'pick', pick }, location.origin);
+    const set = (e) => {
+      picked?.classList.remove('p-picked');
+      picked = e;
+      if (!e) return tell(null);
+      const text = e.innerText?.replace(/\s+/g, ' ').trim() ?? '';
+      const copy = e.cloneNode(true);
+      for (const x of [copy, ...copy.querySelectorAll('*')]) x.classList.remove('vis', 'now');
+      tell(e.dataset.pick ? { label: e.dataset.pick, html: text } : { label: text ? `“${text.slice(0, 16)}${text.length > 16 ? '…' : ''}”` : '그림', html: copy.outerHTML.slice(0, 1500) });
+      e.classList.add('p-picked');
+    };
+    addEventListener('click', ({ target: t }) => {
+      const free = deck.slides[si].kind === 'free' && !t.matches('.slide,.stage,body,html') ? t.closest('svg') ?? t : null;
+      const e = t.closest('[data-pick]') ?? free;
+      set(e === picked ? null : e);
+    });
+    addEventListener('message', (e) => { if (e.origin === location.origin && e.data.hss === 'unpick') set(null); });
+    const before = draw;
+    draw = () => {
+      before();
+      if (picked && (!picked.isConnected || at !== `${si}.${step}`)) set(null);
+      at = `${si}.${step}`;
+    };
   }
 
   function presenter() {

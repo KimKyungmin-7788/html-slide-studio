@@ -22,3 +22,8 @@ html,body{margin:0;height:100%;background:#000;font-family:'학교안심 바른�
 .v-time .late{color:#B3261E;font-weight:700}
 .v-btns{display:flex;gap:8px;margin-top:12px}
 .v-btns button{flex:1;font:inherit;font-size:16px;padding:10px 0;border:1px solid #B9C2BF;border-radius:8px;background:#fff;color:inherit;cursor:pointer}
+/* 편집 화면 안 미리보기에서 요소 짚기 */
+.p-edit [data-pick]{cursor:pointer}
+.p-edit [data-pick]:hover{outline:3px dashed var(--accent);outline-offset:6px}
+.p-edit .p-picked,.p-edit .p-picked:hover{outline:5px solid var(--accent);outline-offset:6px}
+.p-edit .b-section .p-picked,.p-edit .b-section [data-pick]:hover{outline-color:var(--accent-ink)}

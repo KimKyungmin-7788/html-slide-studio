@@ -2,13 +2,17 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { addImage, createDeck, listDecks, listThemes, loadDeck, loadHistory, saveDeck, setTheme, deckDir, UserError } from './decks.ts';
+import { findAis } from './ai.ts';
+import { askSlide } from './ask.ts';
 import { flushSnapshots } from './history.ts';
+import { draftDeck, splitScript } from './start.ts';
+import { loadSettings, saveSettings } from './settings.ts';
 
 const APP = path.join(import.meta.dirname, '..');
 const PORT = Number(process.env.HSS_PORT ?? 4850);
 const HOSTS = [`127.0.0.1:${PORT}`, `localhost:${PORT}`];
 const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.otf': 'font/otf', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
 };
 const MAX_IMAGE = 20 * 1024 * 1024;
@@ -54,6 +58,12 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     if (rest.length === 1 && req.method === 'GET') return sendJson(res, 200, await loadDeck(rest[0]));
     if (rest.length === 1 && req.method === 'PUT') { await saveDeck(rest[0], await readJson(req)); return sendJson(res, 200, { ok: true }); }
     if (rest[1] === 'theme' && req.method === 'PUT') return sendJson(res, 200, await setTheme(rest[0], (await readJson(req)).id));
+    const work = { ask: askSlide, split: splitScript, draft: draftDeck }[rest[1]];
+    if (work && req.method === 'POST') {
+      const stop = new AbortController();
+      res.on('close', () => stop.abort()); // 화면에서 그만두거나 닫으면 AI도 멈춘다
+      return sendJson(res, 200, await work(rest[0], await readJson(req), stop.signal));
+    }
     if (rest[1] === 'history' && req.method === 'GET') return sendJson(res, 200, await loadHistory(rest[0]));
     if (rest[1] === 'images' && req.method === 'POST') {
       // image/* 형식의 요청도 다른 사이트가 몰래 보낼 수 없다
@@ -62,9 +72,15 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       return sendJson(res, 201, await addImage(rest[0], url.searchParams.get('name') ?? '', type, await readBody(req, MAX_IMAGE)));
     }
   }
+  if (top === 'api' && name === 'ais' && req.method === 'GET') return sendJson(res, 200, await findAis());
+  if (top === 'api' && name === 'settings') {
+    if (req.method === 'GET') return sendJson(res, 200, await loadSettings());
+    if (req.method === 'PUT') return sendJson(res, 200, await saveSettings(await readJson(req)));
+  }
   if (top === 'api' && name === 'themes' && req.method === 'GET') return sendJson(res, 200, await listThemes());
   if (req.method !== 'GET') throw new UserError(405, '잘못된 요청입니다.');
   if (top === 'engine') return sendFile(res, path.join(APP, 'engine'), [name, ...rest].join('/'));
+  if (top === 'cmaps') return sendFile(res, path.join(APP, 'node_modules/pdfjs-dist/cmaps'), name); // 한글 PDF의 글자표
   if (top === 'play' && name) {
     if (!rest.length) return void res.writeHead(302, { location: `/play/${encodeURIComponent(name)}/` }).end();
     const rel = rest.join('/');

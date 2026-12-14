@@ -14,6 +14,7 @@
 - Node.js 로컬 서버(TypeScript): AI CLI 호출, 파일 저장, 저장본 기록(git)
 - 편집 화면: React + TypeScript + Vite
 - 발표 엔진과 내보낸 발표: 라이브러리 없는 순수 HTML·CSS·JS
+- PDF 글 읽기: pdfjs-dist
 - 글꼴: 학교안심 글꼴(OFL)만
 
 ## 실행 명령어
@@ -25,9 +26,10 @@
 
 ## 폴더 구조
 - `engine/`: 발표 엔진. `blocks.js`(블록 목록, 편집 화면도 함께 읽음), `play.js`(장·단계 이동, 대본 보기, 발표자 창), `slides.css`(슬라이드), `play.css`(발표 도구), `themes/`(기본 테마 네 개, 새 발표에 복사), `fonts/`
-- `server/`: `index.ts`(주소 처리), `decks.ts`(발표 폴더 만들기·읽기·저장, 테마, 사진), `history.ts`(발표 폴더 안 git 저장본, 지난 모습)
-- `editor/src/`: `deck.ts`(발표 데이터 형식과 고치는 규칙), `Home.tsx`, `Editor.tsx`, `SlideForm.tsx`, `Settings.tsx`(테마와 움직임), `ThemePicker.tsx`
-- `test/`: 데이터 규칙과 저장 검사
+- `server/`: `index.ts`(주소 처리), `decks.ts`(발표 폴더 만들기·읽기·저장, 테마, 사진), `history.ts`(발표 폴더 안 git 저장본, 지난 모습), `ai.ts`(Codex·Claude Code 찾기와 실행), `ask.ts`(장 단위 요청 글, 답의 형식과 검사, 넘긴 내용 기록), `start.ts`(대본 나누기, 초안), `settings.ts`(고른 AI, 발표 규칙, 사진 허용)
+- `editor/src/`: `deck.ts`(발표 데이터 형식과 고치는 규칙), `Home.tsx`, `Editor.tsx`, `SlideForm.tsx`, `Settings.tsx`(테마와 움직임), `ThemePicker.tsx`, `AskBox.tsx`(요청 칸), `Compare.tsx`(전·후 비교), `Preview.tsx`, `diff.ts`(낱말 비교), `Start.tsx`(시작 화면), `PlanEditor.tsx`와 `plan.ts`(장·단계 경계), `extract.ts`(자료에서 글 꺼내기), `Screens.tsx`(여러 장 화면 만들기), `AiSettings.tsx`(AI와 발표 규칙)
+- `test/`: 데이터 규칙, 저장, AI 답 검사
+- 발표 저장 위치의 `.studio/`: 설정과 `AI 기록/`(AI에 넘긴 글과 사진 이름, 답). 저장소 밖에 있다.
 
 ## 작업 규칙
 - 사용자에게 보이는 글(답변, 진행 안내, 화면 문구, 커밋 메시지)은 한국어로 쓴다. 코드·명령어·경로·고유명사만 원래 표기를 둔다.

@@ -1,17 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createDeck, listDecks } from './api.ts';
+import { MODES, type Mode } from './Start.tsx';
 import { ThemePicker } from './ThemePicker.tsx';
 
-export function Home() {
+export function Home({ onAi }: { onAi: () => void }) {
   const [decks, setDecks] = useState<{ name: string; savedAt: number }[]>();
   const [name, setName] = useState('');
+  const [mode, setMode] = useState<Mode | ''>('');
   const [theme, setTheme] = useState('1-teal');
   const [error, setError] = useState('');
   useEffect(() => { listDecks().then(setDecks, (e) => setError(e.message)); }, []);
 
   const create = (e: FormEvent) => {
     e.preventDefault();
-    createDeck(name.trim(), theme).then((d) => { location.hash = encodeURIComponent(d.name); }, (err) => setError(err.message));
+    createDeck(name.trim(), theme).then((d) => { location.hash = encodeURIComponent(d.name) + (mode && `/${mode}`); }, (err) => setError(err.message));
   };
 
   return (
@@ -23,6 +25,13 @@ export function Home() {
           <input id="new-name" value={name} maxLength={80} onChange={(e) => { setName(e.target.value); setError(''); }} />
           <button className="primary" disabled={!name.trim()}>새 발표 만들기</button>
         </div>
+        <fieldset className="home-modes">
+          <legend className="soft">시작 방법</legend>
+          <label className="check"><input type="radio" name="mode" checked={!mode} onChange={() => setMode('')} /><b>장마다 직접 적기</b><span className="soft">장을 하나씩 추가하며 대본을 적습니다.</span></label>
+          {(Object.keys(MODES) as Mode[]).map((m) => (
+            <label key={m} className="check"><input type="radio" name="mode" checked={mode === m} onChange={() => setMode(m)} /><b>{MODES[m].label}</b><span className="soft">{MODES[m].about}</span></label>
+          ))}
+        </fieldset>
         <p className="soft">테마 (나중에 바꿀 수 있습니다)</p>
         <ThemePicker value={theme} onPick={setTheme} />
       </form>
@@ -39,6 +48,7 @@ export function Home() {
           </li>
         ))}
       </ul>
+      <button onClick={onAi}>AI와 발표 규칙</button>
       <p className="soft">발표는 문서 폴더의 HTML슬라이드 폴더에 저장됩니다.</p>
     </main>
   );

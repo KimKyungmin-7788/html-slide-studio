@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { loadDeck, loadHistory, loadTheme, saveDeck, setTheme, type Past } from './api.ts';
-import { mmss, newSlide, scriptAt, setScript, totalSeconds, type Deck, type Slide, type Theme } from './deck.ts';
+import { askSlide, loadDeck, loadHistory, loadTheme, saveDeck, setTheme, type Past, type Pick } from './api.ts';
+import { AskBox, type Job } from './AskBox.tsx';
+import { Compare } from './Compare.tsx';
+import { mmss, newSlide, scriptAt, setScript, totalSeconds, type AskResult, type Deck, type Slide, type Theme } from './deck.ts';
+import type { Studio } from './main.tsx';
+import { Screens } from './Screens.tsx';
 import { Settings } from './Settings.tsx';
 import { SlideForm } from './SlideForm.tsx';
 
@@ -43,25 +47,31 @@ function useAutosave(name: string) {
   return { status, save, flush };
 }
 
-export function Editor({ name }: { name: string }) {
+export function Editor({ name, studio, screens }: { name: string; studio: Studio; screens: boolean }) {
   const [deck, setDeck] = useState<Deck>();
   const [error, setError] = useState('');
   useEffect(() => { loadDeck(name).then(setDeck, (e) => setError(e.message)); }, [name]);
 
   if (error) return <main className="home"><p className="error" role="alert">{error}</p><a href="#">처음 화면으로</a></main>;
-  return deck ? <Desk name={name} first={deck} /> : null;
+  return deck ? <Desk name={name} first={deck} studio={studio} screens={screens} /> : null;
 }
 
-function Desk({ name, first }: { name: string; first: Deck }) {
+function Desk({ name, first, studio, screens }: { name: string; first: Deck; studio: Studio; screens: boolean }) {
   const [deck, setDeck] = useState(first);
   const [pos, setPos] = useState({ si: 0, step: 0 });
   const [ready, setReady] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [theme, setThemeState] = useState<Theme>();
-  const [panel, setPanel] = useState<'settings' | 'past' | 'deleted'>();
+  const [panel, setPanel] = useState<'settings' | 'past' | 'deleted' | 'screens' | undefined>(screens ? 'screens' : undefined);
   const [history, setHistory] = useState<Record<string, Past[]>>({});
   const [past, setPast] = useState<Past>(); // 미리보기에 띄운 지난 모습
   const [notice, setNotice] = useState('');
+  const [pick, setPick] = useState<Pick>(); // 미리보기에서 짚은 요소
+  const [asks, setAsks] = useState<Record<string, string>>({}); // 장마다 적던 요청
+  const [askError, setAskError] = useState<{ id: string; text: string }>();
+  const [job, setJob] = useState<Job>();
+  const [answer, setAnswer] = useState<{ base: Slide; result: AskResult; open: boolean }>();
+  const working = useRef<Job>(null);
   const { status, save, flush } = useAutosave(name);
   const latest = useRef(deck);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -73,6 +83,8 @@ function Desk({ name, first }: { name: string; first: Deck }) {
   const step = Math.min(pos.step, slide.steps - 1);
 
   const select = (nsi: number, nstep = 0) => { setPos({ si: nsi, step: nstep }); setDeleting(false); setPanel(undefined); setPast(undefined); };
+  const shown = useRef(slide.id); // 답이 왔을 때 보고 있는 장
+  shown.current = slide.id;
   const update = (next: Deck) => {
     latest.current = next;
     setDeck(next);
@@ -114,6 +126,7 @@ function Desk({ name, first }: { name: string; first: Deck }) {
       if (e.origin !== location.origin || e.source !== frame.current?.contentWindow) return;
       if (e.data.hss === 'ready') setReady(true);
       if (e.data.hss === 'pos') select(e.data.si, e.data.step);
+      if (e.data.hss === 'pick') setPick(e.data.pick ?? undefined);
     };
     addEventListener('message', f);
     return () => removeEventListener('message', f);
@@ -151,6 +164,40 @@ function Desk({ name, first }: { name: string; first: Deck }) {
     select(si + 1);
   };
 
+  useEffect(() => () => working.current?.stop.abort(), []);
+  const ask = () => {
+    const base = slide, j: Job = { id: base.id, no: si + 1, at: Date.now(), stop: new AbortController() };
+    working.current = j;
+    setJob(j);
+    setAnswer(undefined);
+    setAskError(undefined);
+    askSlide(name, { slide: base, no: si + 1, step, pick: pick ?? null, text: asks[base.id] }, j.stop.signal)
+      .then((result) => setAnswer({ base, result, open: shown.current === base.id }),
+        (e) => { if (!j.stop.signal.aborted) setAskError({ id: base.id, text: e.message }); })
+      .finally(() => { working.current = null; setJob(undefined); });
+  };
+  const answerNo = answer ? deck.slides.findIndex((s) => s.id === answer.base.id) : -1;
+  const accept = () => {
+    const { base, result } = answer!;
+    setAnswer(undefined);
+    // 바꾸기 전 모습을 먼저 남기고, 바꾼 뒤에도 바로 남긴다
+    readHistory().then(() => {
+      change(latest.current.slides.map((s) => (s.id === base.id ? result.slide : s)));
+      setAsks((a) => ({ ...a, [base.id]: '' }));
+      return readHistory();
+    }).catch((e) => setNotice(e.message));
+  };
+
+  // 시작 화면에서 넘어왔을 때만 저절로 연다. 새로고침하면 다시 열리지 않게 주소를 되돌린다
+  useEffect(() => { if (screens) window.history.replaceState(null, '', `#${encodeURIComponent(name)}`); }, [screens, name]);
+  const applyScreens = (made: Slide[]) => {
+    setPanel(undefined);
+    readHistory().then(() => {
+      change(latest.current.slides.map((s) => made.find((m) => m.id === s.id) ?? s));
+      return readHistory();
+    }).catch((e) => setNotice(e.message));
+  };
+
   return (
     <div className="desk">
       <header className="top">
@@ -159,6 +206,7 @@ function Desk({ name, first }: { name: string; first: Deck }) {
         <span className={`top-status${status === 'saved' || status === 'saving' ? '' : ' error'}`} role="status">
           {status === 'saved' ? '저장했습니다' : status === 'saving' ? '저장하는 중' : <>{status} <button onClick={flush}>다시 저장</button></>}
         </span>
+        <button onClick={studio.openAi}>AI와 발표 규칙</button>
         <button onClick={() => setPanel('settings')}>테마와 움직임</button>
         <button className="primary" onClick={() => window.open(`${play}#${si + 1}.${step}`, 'hss-play')}>발표 열기</button>
       </header>
@@ -176,6 +224,7 @@ function Desk({ name, first }: { name: string; first: Deck }) {
         <div className="rail-foot">
           <p>전체 {deck.slides.length}장 <b>{mmss(totalSeconds(deck))}</b></p>
           <button onClick={addSlide}>아래에 장 추가</button>
+          <button disabled={!!job} onClick={() => (studio.settings?.ai ? setPanel('screens') : studio.openAi())}>대본에 맞는 화면 만들기</button>
           <div className="row">
             <button disabled={si === 0} onClick={() => move(-1)}>위로</button>
             <button disabled={si === deck.slides.length - 1} onClick={() => move(1)}>아래로</button>
@@ -210,6 +259,10 @@ function Desk({ name, first }: { name: string; first: Deck }) {
             onChange={(e) => { const motion = e.target.checked ? 'off' : 'on'; changeSlide((s) => ({ ...s, motion })); }} />이 장 움직임 끄기</label>
           <button onClick={() => (panel === 'past' ? select(si, step) : openPanel('past'))}>지난 모습</button>
         </div>
+        {answer && !answer.open && answerNo >= 0 && (
+          <div className="row answer" role="status"><span>{answerNo + 1}장에 요청한 결과가 나왔습니다.</span>
+            <button onClick={() => { select(answerNo); setAnswer({ ...answer, open: true }); }}>전·후 보기</button></div>
+        )}
         {notice && <p className="error" role="alert">{notice}</p>}
         {panel === 'past' && (
           <div className="past past-slide">
@@ -227,7 +280,7 @@ function Desk({ name, first }: { name: string; first: Deck }) {
             </div>
           </div>
         )}
-        <SlideForm key={slide.id} name={name} slide={slide} onChange={changeSlide} onStep={(k) => select(si, k)} />
+        <SlideForm key={slide.id} name={name} studio={studio} slide={slide} onChange={changeSlide} onStep={(k) => select(si, k)} />
       </main>
 
       <aside className="script">
@@ -241,8 +294,14 @@ function Desk({ name, first }: { name: string; first: Deck }) {
           <label><input type="number" min={0} max={59} step={5} value={slide.seconds % 60}
             onChange={(e) => changeSlide(() => ({ ...slide, seconds: Math.floor(slide.seconds / 60) * 60 + Math.min(59, Math.max(0, +e.target.value)) }))} />초</label>
         </div>
+        <AskBox ai={studio.settings?.ai} no={si + 1} step={step} pick={past ? undefined : pick} text={asks[slide.id] ?? ''} job={job}
+          error={askError?.id === slide.id ? askError.text : ''} onText={(t) => setAsks({ ...asks, [slide.id]: t })}
+          onUnpick={() => frame.current?.contentWindow?.postMessage({ hss: 'unpick' }, location.origin)} onAsk={ask} onAi={studio.openAi} />
         <p className="soft">발표 화면에서 S는 대본 보기, P는 발표자 창, F는 전체 화면입니다.</p>
       </aside>
+      {answer?.open && answerNo >= 0 && <Compare name={name} deck={deck} theme={theme} no={answerNo + 1} before={deck.slides[answerNo]} result={answer.result}
+        edited={JSON.stringify(deck.slides[answerNo]) !== JSON.stringify(answer.base)} onAccept={accept} onReject={() => setAnswer(undefined)} />}
+      {panel === 'screens' && <Screens name={name} deck={deck} theme={theme} onApply={applyScreens} onClose={() => setPanel(undefined)} />}
       {panel === 'settings' && <Settings theme={theme?.id} level={deck.motion.level} onTheme={pickTheme} onClose={() => setPanel(undefined)}
         onLevel={(level) => update({ ...latest.current, motion: { level } })} />}
     </div>

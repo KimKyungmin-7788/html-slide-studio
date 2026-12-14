@@ -9,7 +9,7 @@ export class UserError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status; }
 }
 
-const root = () => process.env.HSS_ROOT ?? path.join(os.homedir(), 'Documents', 'HTML슬라이드');
+export const root = () => process.env.HSS_ROOT ?? path.join(os.homedir(), 'Documents', 'HTML슬라이드');
 
 export function deckDir(name: unknown) {
   // 윈도우에서도 폴더 이름으로 쓸 수 있는 글자만 받는다

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { addImage } from './api.ts';
 import { BLOCKS, removeListItem, setBlock, setFree, type BlockType, type Field, type Row, type Slide, type Value } from './deck.ts';
+import type { Studio } from './main.tsx';
 
 /** onChange는 늘 가장 최근 장을 받아 고친다(사진을 올리는 사이에 고친 글이 사라지지 않게). */
-type Props = { name: string; slide: Slide; onChange: (f: (s: Slide) => Slide) => void; onStep: (step: number) => void };
+type Props = { name: string; studio: Studio; slide: Slide; onChange: (f: (s: Slide) => Slide) => void; onStep: (step: number) => void };
 
-export function SlideForm({ name, slide, onChange, onStep }: Props) {
+export function SlideForm({ name, studio, slide, onChange, onStep }: Props) {
   const { type, data } = slide.block;
   const free = slide.kind === 'free';
   const set = (key: string, value: Value) => onChange((s) => setBlock(s, s.block.type, { ...s.block.data, [key]: value }));
@@ -25,7 +26,7 @@ export function SlideForm({ name, slide, onChange, onStep }: Props) {
         <input value={slide.title} onChange={(e) => { const title = e.target.value; onChange((s) => ({ ...s, title })); }} />
       </label>
       {free ? <p className="soft wide">자유 칸은 화면을 직접 짠 장입니다. 제목을 고치면 장 목록에만 반영됩니다.</p> : BLOCKS[type].fields.map((f) => {
-        if (f.type === 'image') return <ImageField key={f.key} name={name} label={f.label} value={data[f.key] as string} onChange={(v) => set(f.key, v)} />;
+        if (f.type === 'image') return <ImageField key={f.key} name={name} studio={studio} label={f.label} value={data[f.key] as string} onChange={(v) => set(f.key, v)} />;
         if (f.type === 'list') return <ListField key={f.key} field={f} items={(data[f.key] as string[] | Row[]) ?? []} onStep={onStep}
           onItems={(v) => set(f.key, v)} onRemove={(i) => onChange((s) => removeListItem(s, f.key, i))} />;
         const value = (data[f.key] as string) ?? '';
@@ -66,7 +67,7 @@ function ListField({ field, items, onItems, onRemove, onStep }: ListProps) {
   );
 }
 
-function ImageField({ name, label, value, onChange }: { name: string; label: string; value?: string; onChange: (v: string) => void }) {
+function ImageField({ name, studio, label, value, onChange }: { name: string; studio: Studio; label: string; value?: string; onChange: (v: string) => void }) {
   const [error, setError] = useState('');
   const pick = (file?: File) => {
     if (!file) return;
@@ -83,6 +84,8 @@ function ImageField({ name, label, value, onChange }: { name: string; label: str
         </label>
         {value && <button onClick={() => onChange('')}>빼기</button>}
       </div>
+      {value && <label className="photo-ai"><input type="checkbox" checked={studio.settings?.photos[`${name}/${value}`] === true}
+        onChange={(e) => studio.change({ photos: { [`${name}/${value}`]: e.target.checked } }).catch((x) => setError(x.message))} />이 사진 AI에 보여 주기</label>}
       {error && <p className="error" role="alert">{error}</p>}
     </fieldset>
   );

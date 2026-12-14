@@ -21,6 +21,11 @@ export type Slide = {
 export type MotionLevel = 'none' | 'weak' | 'normal';
 export type Deck = { version: 1; title: string; theme: string; motion: { level: MotionLevel }; slides: Slide[] };
 export type Theme = { id: string; name: string; vars: Record<string, string> };
+export type AiId = 'codex' | 'claude';
+export type AiInfo = { id: AiId; label: string; version: string | null; login: boolean };
+/** photos는 "발표 이름/assets/사진"마다 AI에 보여 줄지. 적혀 있지 않으면 보여 주지 않는다. */
+export type Settings = { ai: AiId | null; rules: { text: string; on: boolean }[]; photos: Record<string, boolean> };
+export type AskResult = { slide: Slide; reply: string; photos: string[] };
 
 export const BLOCKS = (globalThis as unknown as {
   HSS_BLOCKS: Record<BlockType, { label: string; fields: Field[]; steps: (d: BlockData) => number }>;
@@ -73,6 +78,9 @@ export function removeListItem(s: Slide, key: string, index: number): Slide {
   const script = moveScript(s.script, (k) => (k > index ? k - 1 : k));
   return setBlock({ ...s, script }, s.block.type, { ...s.block.data, [key]: items });
 }
+
+/** 대본 글자만 이어 붙인 것. 단계가 옮겨져도 글자가 그대로인지 볼 때 쓴다. */
+export const letters = (s: Slide) => s.script.map((r) => r.text).join('').replace(/\s/g, '');
 
 export const totalSeconds = (d: Deck) => d.slides.reduce((a, s) => a + s.seconds, 0);
 export const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
