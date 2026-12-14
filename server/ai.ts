@@ -13,10 +13,25 @@ const LOGIN: Record<AiId, string[]> = { codex: ['login', 'status'], claude: ['au
 const LIMIT = 5 * 60_000;
 const run = promisify(execFile);
 
+/** 윈도우에서 npm으로 설치한 도구는 .cmd 파일이라 그대로 실행할 수 없다. 그 안에 적힌 .js 파일을 이 Node로 실행한다. */
+export async function command(name: string): Promise<[string, string[]]> {
+  if (process.platform !== 'win32') return [name, []];
+  const found = (await run('where.exe', [name]).catch(() => ({ stdout: '' }))).stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const exe = found.find((f) => /\.exe$/i.test(f));
+  if (exe) return [exe, []];
+  const cmd = found.find((f) => /\.cmd$/i.test(f));
+  const js = cmd && (await readFile(cmd, 'utf8').catch(() => '')).match(/"%~?dp0%?\\([^"]+\.js)"/i);
+  return js ? [process.execPath, [path.join(path.dirname(cmd), js[1])]] : [name, []];
+}
+const runCmd = async (name: string, args: string[], opts: { timeout: number }) => {
+  const [file, pre] = await command(name);
+  return run(file, [...pre, ...args], opts);
+};
+
 export const findAis = (): Promise<AiInfo[]> => Promise.all((Object.keys(LABEL) as AiId[]).map(async (id) => {
   const opts = { timeout: 15_000 };
-  const version = await run(id, ['--version'], opts).then((r) => r.stdout.match(/\d+(\.\d+)+/)?.[0] ?? '', () => null);
-  const login = version !== null && await run(id, LOGIN[id], opts).then(() => true, () => false);
+  const version = await runCmd(id, ['--version'], opts).then((r) => r.stdout.match(/\d+(\.\d+)+/)?.[0] ?? '', () => null);
+  const login = version !== null && await runCmd(id, LOGIN[id], opts).then(() => true, () => false);
   return { id, label: LABEL[id], version, login };
 }));
 
@@ -33,7 +48,7 @@ export async function askAi(id: AiId, { system, text, images, schema, signal }: 
     await mkdir(empty);
     if (id === 'codex') {
       await writeFile(schemaFile, JSON.stringify(schema));
-      const known = (await run('codex', ['features', 'list'], { timeout: 15_000 })).stdout.split('\n').map((l) => l.split(/\s/)[0]);
+      const known = (await runCmd('codex', ['features', 'list'], { timeout: 15_000 })).stdout.split('\n').map((l) => l.split(/\s/)[0]);
       await exec(id, [
         'exec', ...images.map((i) => `--image=${i.file}`), '--ephemeral', '--skip-git-repo-check', '--ignore-user-config', '--ignore-rules',
         '-s', 'read-only', ...CODEX_OFF.filter((f) => known.includes(f)).flatMap((f) => ['--disable', f]), '-c', 'web_search="disabled"',
@@ -60,10 +75,11 @@ export async function askAi(id: AiId, { system, text, images, schema, signal }: 
   }
 }
 
-function exec(id: AiId, args: string[], cwd: string, input: string, signal: AbortSignal): Promise<string> {
+async function exec(id: AiId, args: string[], cwd: string, input: string, signal: AbortSignal): Promise<string> {
+  const [file, pre] = await command(id);
   return new Promise((resolve, reject) => {
     const stop = AbortSignal.any([signal, AbortSignal.timeout(LIMIT)]);
-    const p = spawn(id, args, { cwd, signal: stop });
+    const p = spawn(file, [...pre, ...args], { cwd, signal: stop, windowsHide: true });
     let out = '', err = '';
     p.stdout.setEncoding('utf8').on('data', (c) => { out += c; });
     p.stderr.setEncoding('utf8').on('data', (c) => { err += c; });

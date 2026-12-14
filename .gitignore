@@ -1,3 +1,4 @@
 node_modules/
 editor/dist/
 .DS_Store
+start.cmd

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { copyFile, mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,12 +10,22 @@ export class UserError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status; }
 }
 
-export const root = () => process.env.HSS_ROOT ?? path.join(os.homedir(), 'Documents', 'HTML슬라이드');
+/** 문서 폴더. 윈도우는 문서 폴더를 OneDrive 등으로 옮겨 두는 일이 많아 시스템에 물어본다. */
+function documents() {
+  if (process.platform !== 'win32') return path.join(os.homedir(), 'Documents');
+  try {
+    const out = execFileSync('powershell.exe', ['-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8; [Environment]::GetFolderPath('MyDocuments')"], { encoding: 'utf8', windowsHide: true, timeout: 15_000 }).trim();
+    if (out) return out;
+  } catch { /* 아래 기본 위치를 쓴다 */ }
+  return path.join(os.homedir(), 'Documents');
+}
+const DOCS = documents();
+export const root = () => process.env.HSS_ROOT ?? path.join(DOCS, 'HTML슬라이드');
 
 export function deckDir(name: unknown) {
   // 윈도우에서도 폴더 이름으로 쓸 수 있는 글자만 받는다
-  if (typeof name !== 'string' || !name.trim() || name.length > 80 || name !== name.trim() || /[\\/:*?"<>|\x00-\x1f]|^\.|\.$/.test(name))
-    throw new UserError(400, '발표 이름에는 \\ / : * ? " < > | 를 쓸 수 없고, 점으로 시작하거나 끝날 수 없습니다.');
+  if (typeof name !== 'string' || !name.trim() || name.length > 80 || name !== name.trim() || /[\\/:*?"<>|\x00-\x1f]|^\.|\.$|^(con|prn|aux|nul|com\d|lpt\d)$/i.test(name))
+    throw new UserError(400, '발표 이름에는 \\ / : * ? " < > | 를 쓸 수 없고, 점으로 시작하거나 끝날 수 없습니다. CON, NUL 같은 이름도 쓸 수 없습니다.');
   return path.join(root(), name.normalize('NFC'));
 }
 

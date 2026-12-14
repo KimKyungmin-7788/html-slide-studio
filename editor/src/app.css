@@ -206,3 +206,6 @@ input[type=checkbox],input[type=radio]{width:20px;min-height:20px;height:20px;ma
 .export-found li>span{margin-right:auto}
 .export-done{padding:10px 14px;background:#E1EDEB;border-radius:8px}
 .export>button{justify-self:start}
+.home-guide{padding:14px 18px;background:var(--panel);border-radius:8px;line-height:1.7}
+.home-guide ol{margin:6px 0 0;padding-left:22px;list-style:decimal}
+.ai-help{padding:10px 14px;background:#FFF4E0;border-radius:8px;line-height:1.6}

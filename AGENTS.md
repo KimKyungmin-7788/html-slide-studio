@@ -27,6 +27,7 @@
 ## 폴더 구조
 - `engine/`: 발표 엔진. `blocks.js`(블록 목록, 편집 화면도 함께 읽음), `play.js`(장·단계 이동, 대본 보기, 발표자 창, 대본 인쇄본), `slides.css`(슬라이드), `play.css`(발표 도구), `themes/`(기본 테마 네 개, 새 발표에 복사), `fonts/`
 - `server/`: `index.ts`(주소 처리), `decks.ts`(발표 폴더 만들기·읽기·저장, 테마, 사진), `history.ts`(발표 폴더 안 git 저장본, 지난 모습), `ai.ts`(Codex·Claude Code 찾기와 실행), `ask.ts`(장 단위 요청 글, 답의 형식과 검사, 넘긴 내용 기록), `start.ts`(대본 나누기, 초안), `settings.ts`(고른 AI, 발표 규칙, 사진 허용, 학생 이름 목록), `export.ts`(내보내기 점검과 발표 폴더 만들기), `themes.ts`(참고 캡처로 테마 만들기)
+- 설치: `install.sh`(맥), `install.ps1`(윈도우), 안내는 `README.md`, 동료 시험 점검표는 `docs/PILOT.md`
 - `editor/src/`: `deck.ts`(발표 데이터 형식과 고치는 규칙), `Home.tsx`, `Editor.tsx`, `SlideForm.tsx`, `Settings.tsx`(테마와 움직임), `ThemePicker.tsx`, `AskBox.tsx`(요청 칸), `Compare.tsx`(전·후 비교), `Preview.tsx`, `diff.ts`(낱말 비교), `Start.tsx`(시작 화면), `PlanEditor.tsx`와 `plan.ts`(장·단계 경계), `extract.ts`(자료에서 글 꺼내기), `Screens.tsx`(여러 장 화면 만들기), `AiSettings.tsx`(AI와 발표 규칙), `Export.tsx`(내보내기 점검), `Blur.tsx`(흐림 도구)
 - `test/`: 데이터 규칙, 저장, AI 답 검사
 - 발표 저장 위치의 `.studio/`: 설정과 `AI 기록/`(AI에 넘긴 글과 사진 이름, 답). 저장소 밖에 있다.

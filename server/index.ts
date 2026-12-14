@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -18,6 +19,8 @@ const TYPES: Record<string, string> = {
   '.json': 'application/json; charset=utf-8', '.otf': 'font/otf', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
 };
 const MAX_IMAGE = 20 * 1024 * 1024;
+const OPEN = process.argv.includes('--open'); // 바탕화면 아이콘으로 켜면 브라우저도 연다
+const openBrowser = () => execFile(process.platform === 'win32' ? 'explorer.exe' : 'open', [`http://127.0.0.1:${PORT}/`], () => {});
 // 자유 칸 HTML에 섞인 스크립트나 바깥 주소는 실행하거나 불러오지 않는다
 const PLAY_CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 
@@ -110,7 +113,17 @@ http.createServer((req, res) => {
     console.error(e);
     sendJson(res, 500, { error: '프로그램에 문제가 생겼습니다.' });
   });
-}).listen(PORT, '127.0.0.1', () => console.log(`HTML 슬라이드 스튜디오: http://127.0.0.1:${PORT}`));
+}).on('error', (e: NodeJS.ErrnoException) => {
+  // 아이콘을 두 번 누른 경우: 이미 켜져 있는 화면을 열고 끝낸다
+  if (e.code !== 'EADDRINUSE') throw e;
+  console.log('이미 켜져 있습니다. 편집 화면을 엽니다.');
+  if (OPEN) openBrowser();
+  setTimeout(() => process.exit(), 500);
+}).listen(PORT, '127.0.0.1', () => {
+  console.log(`HTML 슬라이드 스튜디오: http://127.0.0.1:${PORT}`);
+  console.log('이 창을 닫으면 프로그램이 꺼집니다. 발표는 문서 폴더의 HTML슬라이드 폴더에 있습니다.');
+  if (OPEN) openBrowser();
+});
 
 // 끌 때 아직 남기지 않은 저장본을 마저 남긴다
 for (const sig of ['SIGINT', 'SIGTERM'] as const) process.once(sig, () => { flushSnapshots().finally(() => process.exit()); });

@@ -37,7 +37,17 @@ export function Home({ onAi }: { onAi: () => void }) {
       </form>
       {error && <p className="error" role="alert">{error}</p>}
       <h2>내 발표</h2>
-      {decks?.length === 0 && <p className="soft">아직 만든 발표가 없습니다. 위에 이름을 적고 새 발표를 만드세요.</p>}
+      {decks?.length === 0 && (
+        <div className="home-guide">
+          <p>아직 만든 발표가 없습니다. 이렇게 시작합니다.</p>
+          <ol>
+            <li>위에 발표 이름을 적고, 시작 방법과 테마를 고른 뒤 ‘새 발표 만들기’를 누릅니다.</li>
+            <li>장마다 화면을 고르고 대본을 적습니다. 고치고 싶은 곳은 오른쪽 ‘이 장에 요청’ 칸에 적어 AI에 맡깁니다.</li>
+            <li>‘발표 열기’로 확인합니다. 발표 화면에서 P를 누르면 발표자 창, S를 누르면 대본이 보입니다.</li>
+            <li>‘내보내기’로 사진과 이름을 점검하고, 인터넷 없이 열리는 발표 폴더를 만듭니다.</li>
+          </ol>
+        </div>
+      )}
       <ul className="home-list">
         {decks?.map((d) => (
           <li key={d.name}>
@@ -49,7 +59,7 @@ export function Home({ onAi }: { onAi: () => void }) {
         ))}
       </ul>
       <button onClick={onAi}>AI와 발표 규칙</button>
-      <p className="soft">발표는 문서 폴더의 HTML슬라이드 폴더에 저장됩니다.</p>
+      <p className="soft">발표는 문서 폴더의 HTML슬라이드 폴더에 저장됩니다. 프로그램을 끄려면 함께 뜬 검은 창을 닫으세요.</p>
     </main>
   );
 }

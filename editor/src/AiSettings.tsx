@@ -25,6 +25,12 @@ export function AiSettings({ settings, onSave, onClose }: Props) {
         {ais?.map((a) => (
           <label key={a.id}><input type="radio" name="ai" disabled={a.version === null} checked={ai === a.id} onChange={() => setAi(a.id)} /><b>{a.label}</b><span className="soft">{state(a)}</span></label>
         ))}
+        {ais && ais.every((a) => a.version === null) && (
+          <p className="ai-help">Codex나 Claude Code 가운데 하나가 필요합니다. 설치하고 로그인한 뒤 이 프로그램을 다시 켜 주세요. AI 없이도 장마다 직접 적어 발표를 만들 수 있습니다.</p>
+        )}
+        {ais?.some((a) => a.version !== null && !a.login) && (
+          <p className="ai-help">로그인하려면 터미널(윈도우는 PowerShell)에서 Codex는 <code>codex login</code>, Claude Code는 <code>claude</code>를 실행해 안내를 따르세요.</p>
+        )}
         <p className="soft">요청하면 그 장의 글과 대본이 고른 AI 회사로 전송됩니다. 사진은 사진마다 허용한 것만 보냅니다.</p>
       </div>
       <h2>내 발표 규칙</h2>
