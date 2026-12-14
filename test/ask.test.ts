@@ -33,11 +33,12 @@ test('이 장에 없는 사진, 넘치는 칸, 위험한 자유 칸은 받지 �
 });
 
 test('AI에 넘기는 글에 켠 규칙과 사진 허용 여부가 들어간다', () => {
-  const settings: Settings = { ai: 'codex', rules: [{ text: '켠 규칙', on: true }, { text: '끈 규칙', on: false }], photos: {} };
+  const settings: Settings = { ai: 'codex', rules: [{ text: '켠 규칙', on: true }, { text: '끈 규칙', on: false }], photos: {}, names: ['김민수'] };
   const theme: Theme = { id: 't', name: '테마', vars: {} };
   const text = buildText({ slide: flow, no: 3, step: 1, pick: { label: '둘째 칸', html: '<h3>나</h3>' }, text: '줄여 줘' }, theme, settings, [{ path: 'assets/교실.jpg', kb: 10, shown: false }]);
   for (const t of ['줄여 줘', '3장 2단계(step 1)', '짚은 요소: 둘째 칸', '켠 규칙', '보여 주지 않기로 함']) assert.ok(text.includes(t), t);
   assert.ok(!text.includes('끈 규칙'));
+  assert.ok(!text.includes('김민수'), '학생 이름 목록은 AI에 넘기지 않는다');
   assert.deepEqual(photosIn(flow), ['assets/교실.jpg']);
 });
 

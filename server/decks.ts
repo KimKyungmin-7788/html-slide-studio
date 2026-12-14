@@ -28,17 +28,22 @@ export async function listDecks() {
 }
 
 const THEMES = path.join(import.meta.dirname, '../engine/themes');
+/** 참고 캡처로 만든 테마는 발표들 옆 .studio/themes에 두어 모든 발표가 함께 쓴다. */
+export const myThemes = () => path.join(root(), '.studio', 'themes');
 
-export async function listThemes(): Promise<Theme[]> {
-  const files = (await readdir(THEMES)).filter((f) => f.endsWith('.json')).sort();
-  return Promise.all(files.map(async (f) => JSON.parse(await readFile(path.join(THEMES, f), 'utf8'))));
+async function readThemes(dir: string) {
+  const files = (await readdir(dir).catch(() => [] as string[])).filter((f) => f.endsWith('.json')).sort();
+  return Promise.all(files.map(async (f) => ({ file: path.join(dir, f), theme: JSON.parse(await readFile(path.join(dir, f), 'utf8')) as Theme })));
 }
+const allThemes = async () => [...await readThemes(THEMES), ...await readThemes(myThemes())];
+
+export const listThemes = async (): Promise<Theme[]> => (await allThemes()).map((t) => t.theme);
 
 async function copyTheme(dir: string, id: unknown) {
-  const theme = (await listThemes()).find((t) => t.id === id);
-  if (!theme) throw new UserError(400, '없는 테마입니다.');
-  await copyFile(path.join(THEMES, `${theme.id}.json`), path.join(dir, 'theme/theme.json'));
-  return theme;
+  const found = (await allThemes()).find((t) => t.theme.id === id);
+  if (!found) throw new UserError(400, '없는 테마입니다.');
+  await copyFile(found.file, path.join(dir, 'theme/theme.json'));
+  return found.theme;
 }
 
 export async function setTheme(name: unknown, id: unknown) {

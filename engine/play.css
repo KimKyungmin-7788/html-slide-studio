@@ -27,3 +27,14 @@ html,body{margin:0;height:100%;background:#000;font-family:'학교안심 바른�
 .p-edit [data-pick]:hover{outline:3px dashed var(--accent);outline-offset:6px}
 .p-edit .p-picked,.p-edit .p-picked:hover{outline:5px solid var(--accent);outline-offset:6px}
 .p-edit .b-section .p-picked,.p-edit .b-section [data-pick]:hover{outline-color:var(--accent-ink)}
+/* 대본 인쇄본(?view=print). 장마다 마지막 단계 화면과 단계별 대본 */
+.p-print{height:auto;background:#fff;color:#1E2A2B;padding:24px}
+html:has(.p-print){height:auto;background:#fff}
+.pr-title{font-size:22px;margin:0 0 16px}
+.pr-slide{display:grid;grid-template-columns:44% 1fr;gap:6px 18px;padding:14px 0;border-top:1px solid #C9D0CD;break-inside:avoid}
+.pr-head{grid-column:1/-1;font-size:16px;margin:0}
+.pr-view{position:relative;aspect-ratio:16/9;border:1px solid #C9D0CD;align-self:start}
+.pr-script p{margin:0 0 8px;font-size:12.5px;line-height:1.6;white-space:pre-wrap}
+.pr-script small{display:block;font-size:10.5px;color:#4F5E5D}
+@page{size:A4;margin:14mm}
+@media print{.p-print{padding:0}.pr-view{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

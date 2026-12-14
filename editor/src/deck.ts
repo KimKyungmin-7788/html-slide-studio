@@ -23,8 +23,8 @@ export type Deck = { version: 1; title: string; theme: string; motion: { level: 
 export type Theme = { id: string; name: string; vars: Record<string, string> };
 export type AiId = 'codex' | 'claude';
 export type AiInfo = { id: AiId; label: string; version: string | null; login: boolean };
-/** photos는 "발표 이름/assets/사진"마다 AI에 보여 줄지. 적혀 있지 않으면 보여 주지 않는다. */
-export type Settings = { ai: AiId | null; rules: { text: string; on: boolean }[]; photos: Record<string, boolean> };
+/** photos는 "발표 이름/assets/사진"마다 AI에 보여 줄지. 적혀 있지 않으면 보여 주지 않는다. names는 내보내기 전에 찾을 학생 이름(이 컴퓨터에만 둔다). */
+export type Settings = { ai: AiId | null; rules: { text: string; on: boolean }[]; photos: Record<string, boolean>; names: string[] };
 export type AskResult = { slide: Slide; reply: string; photos: string[] };
 
 export const BLOCKS = (globalThis as unknown as {
@@ -84,3 +84,8 @@ export const letters = (s: Slide) => s.script.map((r) => r.text).join('').replac
 
 export const totalSeconds = (d: Deck) => d.slides.reduce((a, s) => a + s.seconds, 0);
 export const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/** 이름의 가운데 글자를 {{ }}로 감싼다. 발표 화면은 감싼 글자를 흐리게 보이고, 내보낼 때는 그 글자를 ○로 바꾼다. 두 글자 이름은 뒷글자를 가린다. */
+export const hideName = (name: string) => (name.length === 2 ? `${name[0]}{{${name[1]}}}` : `${name[0]}{{${name.slice(1, -1)}}}${name.at(-1)}`);
+
+export type ExportCheck = { size: number; photos: { path: string; slides: number[] }[]; names: { no: number; name: string; where: string }[] };

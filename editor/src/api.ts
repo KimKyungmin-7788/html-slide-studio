@@ -1,4 +1,4 @@
-import type { AiInfo, AskResult, Deck, Settings, Slide, Theme } from './deck.ts';
+import type { AiInfo, AskResult, Deck, ExportCheck, Settings, Slide, Theme } from './deck.ts';
 import type { Unit } from './plan.ts';
 
 async function send(method: string, url: string, type?: string, body?: BodyInit, signal?: AbortSignal) {
@@ -52,3 +52,10 @@ export const splitScript = (name: string, input: { text: string }, signal: Abort
   send('POST', `${deckUrl(name)}/split`, 'application/json', JSON.stringify(input), signal);
 export const draftDeck = (name: string, input: { text: string; minutes: number; files: { name: string; text: string }[]; photos: { path: string; about: string }[] }, signal: AbortSignal): Promise<Draft> =>
   send('POST', `${deckUrl(name)}/draft`, 'application/json', JSON.stringify(input), signal);
+
+export const checkExport = (name: string): Promise<ExportCheck> => call('GET', `${deckUrl(name)}/export`);
+export const exportDeck = (name: string): Promise<{ folder: string }> => call('POST', `${deckUrl(name)}/export`, {});
+export const makeTheme = (file: File, signal: AbortSignal): Promise<Theme> => {
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return Promise.reject(new Error('캡처는 PNG, JPG, WEBP만 올릴 수 있습니다.'));
+  return cleanImage(file).then((image) => send('POST', '/api/themes', image.type, image, signal));
+};

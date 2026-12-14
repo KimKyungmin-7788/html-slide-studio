@@ -7,6 +7,8 @@ import { askSlide } from './ask.ts';
 import { flushSnapshots } from './history.ts';
 import { draftDeck, splitScript } from './start.ts';
 import { loadSettings, saveSettings } from './settings.ts';
+import { checkExport, exportDeck } from './export.ts';
+import { makeTheme } from './themes.ts';
 
 const APP = path.join(import.meta.dirname, '..');
 const PORT = Number(process.env.HSS_PORT ?? 4850);
@@ -65,6 +67,8 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       return sendJson(res, 200, await work(rest[0], await readJson(req), stop.signal));
     }
     if (rest[1] === 'history' && req.method === 'GET') return sendJson(res, 200, await loadHistory(rest[0]));
+    if (rest[1] === 'export' && req.method === 'GET') return sendJson(res, 200, await checkExport(rest[0]));
+    if (rest[1] === 'export' && req.method === 'POST') { await readJson(req); return sendJson(res, 201, await exportDeck(rest[0])); }
     if (rest[1] === 'images' && req.method === 'POST') {
       // image/* 형식의 요청도 다른 사이트가 몰래 보낼 수 없다
       const type = req.headers['content-type'] ?? '';
@@ -78,6 +82,14 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     if (req.method === 'PUT') return sendJson(res, 200, await saveSettings(await readJson(req)));
   }
   if (top === 'api' && name === 'themes' && req.method === 'GET') return sendJson(res, 200, await listThemes());
+  if (top === 'api' && name === 'themes' && req.method === 'POST') {
+    const type = req.headers['content-type'] ?? '';
+    if (!type.startsWith('image/')) throw new UserError(415, '사진 파일이 아닙니다.');
+    const stop = new AbortController();
+    const body = await readBody(req, MAX_IMAGE);
+    res.on('close', () => stop.abort());
+    return sendJson(res, 201, await makeTheme(type, body, stop.signal));
+  }
   if (req.method !== 'GET') throw new UserError(405, '잘못된 요청입니다.');
   if (top === 'engine') return sendFile(res, path.join(APP, 'engine'), [name, ...rest].join('/'));
   if (top === 'cmaps') return sendFile(res, path.join(APP, 'node_modules/pdfjs-dist/cmaps'), name); // 한글 PDF의 글자표

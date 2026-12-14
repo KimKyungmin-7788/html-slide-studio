@@ -19,6 +19,7 @@ const DEFAULTS: Settings = {
     '이모지와 별·하트 같은 그림 기호 문자를 쓰지 않는다.',
   ].map((text) => ({ text, on: true })),
   photos: {},
+  names: [],
 };
 
 export async function loadSettings(): Promise<Settings> {
@@ -33,8 +34,10 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Settings> 
     ai: patch.ai === undefined ? old.ai : patch.ai,
     rules: patch.rules ?? old.rules,
     photos: { ...old.photos, ...patch.photos },
+    names: patch.names ?? old.names,
   };
-  if (![null, 'codex', 'claude'].includes(next.ai) || !Array.isArray(next.rules) || next.rules.some((r) => typeof r?.text !== 'string'))
+  if (![null, 'codex', 'claude'].includes(next.ai) || !Array.isArray(next.rules) || next.rules.some((r) => typeof r?.text !== 'string')
+    || !Array.isArray(next.names) || next.names.some((n) => typeof n !== 'string'))
     throw new UserError(400, '설정이 올바르지 않아 저장하지 않았습니다.');
   await mkdir(studioDir(), { recursive: true });
   await writeFile(file() + '.tmp', JSON.stringify(next, null, 2) + '\n');

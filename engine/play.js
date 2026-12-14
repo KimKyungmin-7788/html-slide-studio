@@ -1,5 +1,6 @@
 /* 발표 화면. 주소: #장.단계 (장은 1부터, 단계는 0부터)
-   ?view=presenter 발표자 창 / ?view=edit 편집 화면 안 미리보기(다른 창과 위치를 맞추지 않는다) */
+   ?view=presenter 발표자 창 / ?view=edit 편집 화면 안 미리보기(다른 창과 위치를 맞추지 않는다) / ?view=print 대본 인쇄본
+   내보낸 폴더에서는 deck.js가 HSS_DATA에 발표와 테마를 담아 두므로 파일을 따로 읽지 않는다. */
 (() => {
   const VIEW = new URLSearchParams(location.search).get('view');
   const BASE = location.pathname;
@@ -9,7 +10,9 @@
   const add = (parent, cls, tag = 'div') => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
   const clamp = (n, max) => Math.max(0, Math.min(Number.isFinite(n) ? n : 0, max));
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  const lineAt = (s, k) => s.script.find((r) => r.step === k)?.text ?? '';
+  // {{민}}처럼 적은 글자는 화면에서 흐리게 가린다(이름 가운데 글자 가리기). 대본에서는 괄호만 뺀다
+  const HIDDEN = /\{\{([^{}<>"\\]{1,4})\}\}/g;
+  const lineAt = (s, k) => (s.script.find((r) => r.step === k)?.text ?? '').replace(HIDDEN, '$1');
 
   /* 숫자 올라가기('보통'에서만). 앞뒤 글자와 소수 자릿수, 쉼표를 지키고 끝에는 적은 글자 그대로 둔다. */
   function countUp(e) {
@@ -37,7 +40,7 @@
     new ResizeObserver(fit).observe(stage);
     return (slide, at) => {
       if (!slide) { stage.replaceChildren(); drawn = null; return; }
-      const html = slide.kind === 'free' ? slide.html : HSS_BLOCKS[slide.block.type].html(slide.title, slide.block.data);
+      const html = (slide.kind === 'free' ? slide.html : HSS_BLOCKS[slide.block.type].html(slide.title, slide.block.data)).replace(HIDDEN, '<span class="hide">$1</span>');
       let fresh = false;
       if (drawn !== slide.id + html) {
         stage.replaceChildren();
@@ -185,13 +188,35 @@
     return {};
   }
 
+  /* 장마다 마지막 단계 화면과 단계별 대본을 늘어놓고 인쇄 창을 연다. */
+  function printView() {
+    deck = { ...deck, motion: { level: 'none' } };
+    document.body.classList.add('p-print');
+    add(document.body, 'pr-title', 'h1').textContent = `${deck.title} 대본`;
+    deck.slides.forEach((s, i) => {
+      const page = add(document.body, 'pr-slide');
+      add(page, 'pr-head', 'h2').textContent = `${i + 1}장. ${s.title} (${mmss(s.seconds)})`;
+      makeView(add(page, 'pr-view'))(s, s.steps - 1);
+      const box = add(page, 'pr-script');
+      for (let k = 0; k < s.steps; k++) {
+        const row = add(box, '', 'p');
+        add(row, '', 'small').textContent = `${k + 1}단계`;
+        row.append(lineAt(s, k) || '(대본 없음)');
+      }
+    });
+    const imgs = [...document.images].map((im) => im.decode().catch(() => {}));
+    Promise.all([document.fonts.ready, ...imgs]).then(() => setTimeout(print, 300));
+  }
+
   async function load() {
+    if (globalThis.HSS_DATA) return applyDeck(HSS_DATA.deck, HSS_DATA.theme);
     const get = async (u) => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(u); return r.json(); };
     const d = await get(BASE + 'deck.json');
     applyDeck(d, await get(BASE + d.theme));
   }
 
   load().then(() => {
+    if (VIEW === 'print') return printView();
     const keys = VIEW === 'presenter' ? presenter() : audience();
     addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;

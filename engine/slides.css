@@ -72,3 +72,6 @@
 .b-survey-many i{width:22px;height:22px}
 .b-survey-value{text-align:right;color:var(--ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .b-survey-value b{color:var(--accent);font-size:34px}
+
+/* 이름 가운데 글자 가리기 */
+.slide .hide{display:inline-block;filter:blur(.2em);user-select:none}

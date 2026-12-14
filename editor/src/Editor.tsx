@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { askSlide, loadDeck, loadHistory, loadTheme, saveDeck, setTheme, type Past, type Pick } from './api.ts';
 import { AskBox, type Job } from './AskBox.tsx';
 import { Compare } from './Compare.tsx';
-import { mmss, newSlide, scriptAt, setScript, totalSeconds, type AskResult, type Deck, type Slide, type Theme } from './deck.ts';
+import { hideName, mmss, newSlide, scriptAt, setScript, totalSeconds, type AskResult, type Deck, type Slide, type Theme } from './deck.ts';
+import { Export } from './Export.tsx';
 import type { Studio } from './main.tsx';
 import { Screens } from './Screens.tsx';
 import { Settings } from './Settings.tsx';
@@ -62,7 +63,7 @@ function Desk({ name, first, studio, screens }: { name: string; first: Deck; stu
   const [ready, setReady] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [theme, setThemeState] = useState<Theme>();
-  const [panel, setPanel] = useState<'settings' | 'past' | 'deleted' | 'screens' | undefined>(screens ? 'screens' : undefined);
+  const [panel, setPanel] = useState<'settings' | 'past' | 'deleted' | 'screens' | 'export' | undefined>(screens ? 'screens' : undefined);
   const [history, setHistory] = useState<Record<string, Past[]>>({});
   const [past, setPast] = useState<Past>(); // 미리보기에 띄운 지난 모습
   const [notice, setNotice] = useState('');
@@ -198,6 +199,14 @@ function Desk({ name, first, studio, screens }: { name: string; first: Deck; stu
     }).catch((e) => setNotice(e.message));
   };
 
+  /** 장 안의 글을 통째로 바꾼다. 사진 경로는 따옴표 앞까지 맞아야 바꾼다. */
+  const replaceIn = (s: Slide, from: RegExp | string, to: string): Slide => JSON.parse(JSON.stringify(s).replaceAll(from, to));
+  const swapPhoto = (from: string, to: string) => {
+    const re = new RegExp(`${from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=["\\\\])`, 'g');
+    change(latest.current.slides.map((s) => replaceIn(s, re, to)));
+  };
+  const hideIn = (no: number, who: string) => change(latest.current.slides.map((s, i) => (i === no - 1 ? replaceIn(s, who, hideName(who)) : s)));
+
   return (
     <div className="desk">
       <header className="top">
@@ -208,6 +217,7 @@ function Desk({ name, first, studio, screens }: { name: string; first: Deck; stu
         </span>
         <button onClick={studio.openAi}>AI와 발표 규칙</button>
         <button onClick={() => setPanel('settings')}>테마와 움직임</button>
+        <button onClick={() => setPanel('export')}>내보내기</button>
         <button className="primary" onClick={() => window.open(`${play}#${si + 1}.${step}`, 'hss-play')}>발표 열기</button>
       </header>
 
@@ -302,6 +312,8 @@ function Desk({ name, first, studio, screens }: { name: string; first: Deck; stu
       {answer?.open && answerNo >= 0 && <Compare name={name} deck={deck} theme={theme} no={answerNo + 1} before={deck.slides[answerNo]} result={answer.result}
         edited={JSON.stringify(deck.slides[answerNo]) !== JSON.stringify(answer.base)} onAccept={accept} onReject={() => setAnswer(undefined)} />}
       {panel === 'screens' && <Screens name={name} deck={deck} theme={theme} onApply={applyScreens} onClose={() => setPanel(undefined)} />}
+      {panel === 'export' && <Export name={name} studio={studio} ready={flush} onPhoto={swapPhoto} onHide={hideIn}
+        onGo={(no) => select(no - 1)} onClose={() => setPanel((p) => (p === 'export' ? undefined : p))} />}
       {panel === 'settings' && <Settings theme={theme?.id} level={deck.motion.level} onTheme={pickTheme} onClose={() => setPanel(undefined)}
         onLevel={(level) => update({ ...latest.current, motion: { level } })} />}
     </div>
